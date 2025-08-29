@@ -18,7 +18,7 @@ export class HighlighterLoader {
       console.log("Starting highlight.js initialization...");
       // Initialize hljs first
       this.initHLJS()
-        .then((hljs) => {
+        .then(() => {
           console.log(
             "highlight.js initialized, loading core languages:",
             coreLanguages

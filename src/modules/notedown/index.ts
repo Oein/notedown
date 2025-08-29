@@ -9,7 +9,6 @@ export * from "./types";
 import { parseNotedown } from "./parser";
 import { NotedownRenderer } from "./renderer";
 import { NotedownHighlighter } from "./highlighter";
-import { highlighterLoader } from "./highlighter-loader";
 
 /**
  * Convenience function to parse and render notedown in one step
