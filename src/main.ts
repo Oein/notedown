@@ -1,5 +1,11 @@
 import "./style.css";
-import { parseNotedown, NotedownRenderer } from "./modules/notedown";
+import "./modules/notedown/highlight-theme.css";
+import {
+  parseNotedown,
+  NotedownRenderer,
+  NotedownHighlighter,
+  highlighterLoader,
+} from "./modules/notedown";
 import type { NotedownContentItem } from "./modules/notedown";
 
 // Add MathJax script for LaTeX support
@@ -33,54 +39,115 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
     <div class="demo-container">
       <div class="input-section">
         <h2>Notedown Input</h2>
-        <textarea id="notedown-input" placeholder="Enter your notedown content here...">\\meta title=Sample Document
-\\meta author=Test User
+        <textarea id="notedown-input" placeholder="Enter your notedown content here...">\\meta title=Code Highlighting Demo
+\\meta author=Notedown User
 
-# Welcome to Notedown
+# Code Syntax Highlighting with Notedown
 
-~# This is a description of our notedown parser
+~# Demonstrating multiple language support using highlight.js
 
-This paragraph contains **bold text**, *italic text*, __underlined text__, ~~crossed text~~, and |f#red,red colored text|.
+This document showcases syntax highlighting for multiple programming languages using the highlight.js integration.
 
-Here's some \`inline code\` and a |b#yellow,highlighted background|.
-
-## Code Block
+## JavaScript Example
 
 \`\`\`javascript
-function greet(name) {
-    console.log(\`Hello, \${name}!\`);
+// This is a JavaScript example
+function calculateTotal(items) {
+  return items
+    .map(item => item.price * item.quantity)
+    .reduce((total, value) => total + value, 0);
 }
 
-greet('Notedown');
+const shoppingCart = [
+  { name: 'Apple', price: 1.20, quantity: 4 },
+  { name: 'Orange', price: 0.95, quantity: 6 }
+];
+
+console.log(\`Total: $\${calculateTotal(shoppingCart).toFixed(2)}\`);
 \`\`\`
 
-##> Click to expand this collapsible section
-This content is hidden by default and can be expanded by clicking the summary above.
+## Python Example
 
-You can put any content here including **formatted text** and |f#blue,colored text|.
-\\##>
+\`\`\`python
+# This is a Python example
+def fibonacci(n):
+    """Return the nth Fibonacci number"""
+    if n <= 1:
+        return n
+    else:
+        return fibonacci(n-1) + fibonacci(n-2)
 
-#> Level 1 Collapsible
-This is a level 1 collapse section.
-\\#>
+# Print the first 10 Fibonacci numbers
+for i in range(10):
+    print(f"Fibonacci({i}) = {fibonacci(i)}")
+\`\`\`
 
-###> Level 3 Collapsible  
-This is a level 3 collapse section.
-\\###>
+## HTML/CSS Example
 
-|> Simple Collapsible Block
-This is a simple collapsible block without size.
-\\|>
+\`\`\`html
+<!-- This is an HTML example -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Notedown Demo</title>
+    <style>
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            font-family: Arial, sans-serif;
+        }
+        .highlight {
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Notedown with Syntax Highlighting</h1>
+        <div class="highlight">
+            <p>This demonstrates HTML syntax highlighting</p>
+        </div>
+    </div>
+</body>
+</html>
+\`\`\`
 
-## Links and Meta
+## SQL Example
 
-Check out this link: [GitHub](https://github.com)
+\`\`\`sql
+-- This is an SQL example
+CREATE TABLE users (
+    id INT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
-This uses a meta variable: @{title} by @{author}
+INSERT INTO users (id, username, email) VALUES
+(1, 'johndoe', 'john@example.com'),
+(2, 'janedoe', 'jane@example.com');
 
-## Images
+SELECT u.username, COUNT(p.id) as post_count
+FROM users u
+LEFT JOIN posts p ON u.id = p.user_id
+GROUP BY u.id
+ORDER BY post_count DESC;
+\`\`\`
 
-![Sample Image](https://via.placeholder.com/300x200/0969da/white?text=Notedown+Demo)</textarea>
+## Tables with Formatting
+
+| Language   | **Features**  | *Popularity* |
+|------------|---------------|--------------|
+| JavaScript | Dynamic, OOP  | High         |
+| Python     | \`Easy syntax\` | Very High    |
+| SQL        | Data queries  | [SQL](https://www.sql.org) |
+
+## Using Meta Variables
+
+Document: @{title} created by @{author}</textarea>
         <button id="render-button">Render HTML</button>
       </div>
       
@@ -95,7 +162,7 @@ This uses a meta variable: @{title} by @{author}
 `;
 
 // Define the render function
-function renderNotedown() {
+async function renderNotedown() {
   const input =
     document.querySelector<HTMLTextAreaElement>("#notedown-input")!.value;
   const outputContainer =
@@ -109,25 +176,35 @@ function renderNotedown() {
     const parsedData = parseNotedown(input);
     console.log("Parsed data:", parsedData);
 
-    // Log specific collapse blocks for debugging
-    const collapseBlocks = parsedData.content.filter(
-      (item: NotedownContentItem) => item.type === "collapse"
+    // Find code blocks for syntax highlighting
+    const codeBlocks = parsedData.content.filter(
+      (item: NotedownContentItem) => item.type === "code"
     );
-    console.log("Collapse blocks found:", collapseBlocks.length);
-    collapseBlocks.forEach((block: any, index: number) => {
-      console.log(`Collapse Block ${index + 1}:`, {
-        size: block.size,
-        text: block.text,
-        hasContent: !!block.content,
-        contentLength: block.content?.length,
-      });
-    });
+
+    // Preload languages for code blocks
+    const languages = codeBlocks
+      .map((block: any) => block.lang)
+      .filter((lang: string) => lang && lang.trim().length > 0);
+
+    console.log(
+      `Found ${codeBlocks.length} code blocks with languages:`,
+      languages
+    );
+
+    // Preload required languages in parallel
+    const uniqueLanguages = [...new Set(languages)];
+    await Promise.all(
+      uniqueLanguages.map((lang) => highlighterLoader.loadLanguage(lang))
+    );
 
     // Create HTML renderer
     const renderer = new NotedownRenderer(document);
 
     // Build HTML with styles
     const htmlElement = renderer.renderWithStyles(parsedData);
+
+    // Apply syntax highlighting
+    await NotedownHighlighter.highlight(htmlElement, true);
 
     // Add to output container
     outputContainer.appendChild(htmlElement);
@@ -151,7 +228,13 @@ function renderNotedown() {
 // Add event listener to the button
 document
   .querySelector<HTMLButtonElement>("#render-button")!
-  .addEventListener("click", renderNotedown);
+  .addEventListener("click", () => {
+    renderNotedown().catch((err) => {
+      console.error("Error during rendering:", err);
+    });
+  });
 
 // Render the initial example
-renderNotedown();
+renderNotedown().catch((err) => {
+  console.error("Error during initial rendering:", err);
+});

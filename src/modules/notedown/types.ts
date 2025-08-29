@@ -86,6 +86,21 @@ export interface NotedownNewline {
   type: "newline";
 }
 
+export interface NotedownTableCell {
+  content: NotedownInlineContent[];
+  align?: "left" | "center" | "right";
+}
+
+export interface NotedownTableRow {
+  cells: NotedownTableCell[];
+  isHeader?: boolean;
+}
+
+export interface NotedownTable {
+  type: "table";
+  rows: NotedownTableRow[];
+}
+
 export type NotedownContentItem =
   | NotedownParagraph
   | NotedownTitle
@@ -94,7 +109,8 @@ export type NotedownContentItem =
   | NotedownCollapse
   | NotedownImage
   | NotedownTextContent
-  | NotedownNewline;
+  | NotedownNewline
+  | NotedownTable;
 
 export interface NotedownDocument {
   meta?: NotedownMeta;

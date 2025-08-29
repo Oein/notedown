@@ -368,6 +368,12 @@ export function parseNotedown(ndText: string): NotedownDocument {
       .filter(Boolean);
 
     for (const rawPara of rawParagraphs) {
+      // Check if this paragraph is a table
+      if (isTable(rawPara)) {
+        result.content.push(parseTable(rawPara));
+        continue;
+      }
+
       let para = rawPara.replace(/\\np/g, "");
       const lines = para.split(/\n/);
       const paraContent: any[] = [];
@@ -423,6 +429,65 @@ export function parseNotedown(ndText: string): NotedownDocument {
         result.content.push({ type: "paragraph", content: paraContent });
       }
     }
+  }
+
+  // Helper functions for table parsing
+  function isTable(text: string): boolean {
+    const lines = text.split(/\n/).map((line) => line.trim());
+    if (lines.length < 2) return false; // Need at least header and separator
+
+    // Check if all lines have pipe characters
+    if (!lines.every((line) => line.includes("|"))) return false;
+
+    // Check for separator row (second row)
+    const secondLine = lines[1];
+    return /^\|?\s*:?-{3,}:?\s*\|/.test(secondLine);
+  }
+
+  function parseTable(text: string): any {
+    const lines = text.split(/\n/).map((line) => line.trim());
+    const table: any = {
+      type: "table",
+      rows: [],
+    };
+
+    // Parse alignment from separator row
+    const separatorRow = lines[1];
+    const alignments = separatorRow
+      .split("|")
+      .filter((cell) => cell.trim() !== "")
+      .map((cell) => {
+        const trimmed = cell.trim();
+        if (trimmed.startsWith(":") && trimmed.endsWith(":")) return "center";
+        if (trimmed.endsWith(":")) return "right";
+        return "left"; // Default alignment
+      });
+
+    // Process each row
+    lines.forEach((line, index) => {
+      if (index === 1) return; // Skip separator row
+
+      // Skip empty rows
+      if (line.trim().replace(/\|/g, "").trim() === "") return;
+
+      const cells = line
+        .split("|")
+        .filter((cell) => cell !== "") // Filter out empty strings from beginning/ending pipes
+        .map((cellContent, cellIndex) => {
+          return {
+            content: parseInline(cellContent.trim()),
+            align:
+              cellIndex < alignments.length ? alignments[cellIndex] : "left",
+          };
+        });
+
+      table.rows.push({
+        cells,
+        isHeader: index === 0, // First row is header
+      });
+    });
+
+    return table;
   }
 
   return result;

@@ -268,7 +268,7 @@ Code with \`\`\` syntax mark
 
       expect(html).toContain('<pre class="notedown-code-block"');
       expect(html).toContain("<code");
-      expect(html).toContain('class="language-ts"');
+      expect(html).toContain('class="language-ts hljs"');
       expect(html).toContain('data-lang="ts"');
       expect(html).toContain("코드 적기");
     });

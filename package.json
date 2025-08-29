@@ -8,16 +8,19 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "bun test",
-    "test:collapse": "bun test test/collapse.test.ts"
+    "test:collapse": "bun test test/collapse.test.ts",
+    "test:highlight": "bun test test/highlighter-loader.test.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.2.21",
     "@types/node": "^24.3.0",
+    "@types/jsdom": "^21.1.6",
     "jsdom": "^23.0.0",
     "typescript": "~5.8.3",
     "vite": "^7.1.2"
   },
   "dependencies": {
-    "bun-types": "^1.2.21"
+    "bun-types": "^1.2.21",
+    "highlight.js": "^11.9.0"
   }
 }

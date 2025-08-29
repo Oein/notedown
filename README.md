@@ -16,6 +16,7 @@ Notedown is a powerful, TypeScript-based Markdown extension that adds advanced f
 - **Code Blocks**: Syntax-highlighted code blocks with language support
 - **Images**: Inline image embedding with alt text support
 - **Nested Formatting**: Complex combinations of formatting types
+- **Syntax Highlighting**: Beautiful code highlighting with language detection
 
 ### 🔧 **Developer Experience**
 
@@ -236,6 +237,50 @@ This project is licensed under the MIT License.
 - **[TypeScript](https://www.typescriptlang.org/)** - Type-safe JavaScript
 - **[Vite](https://vitejs.dev/)** - Fast build tool
 - **[JSDOM](https://github.com/jsdom/jsdom)** - DOM implementation for testing
+
+## Syntax Highlighting
+
+Notedown includes built-in syntax highlighting for code blocks. To use syntax highlighting in your application:
+
+```typescript
+import { parseNotedown, NotedownRenderer, NotedownHighlighter } from "notedown";
+
+// Parse the Notedown content
+const parsedData = parseNotedown(notedownText);
+
+// Create a renderer and render with styles
+const renderer = new NotedownRenderer(document);
+const htmlElement = renderer.renderWithStyles(parsedData);
+
+// Apply syntax highlighting
+NotedownHighlighter.highlight(htmlElement);
+```
+
+### Using with Highlight.js
+
+For enhanced syntax highlighting, you can integrate with highlight.js:
+
+```typescript
+import { parseNotedown, NotedownRenderer, NotedownHighlighter } from "notedown";
+import hljs from "highlight.js";
+import "highlight.js/styles/github.css"; // Import any highlight.js theme
+
+// Parse and render
+const parsedData = parseNotedown(notedownText);
+const renderer = new NotedownRenderer(document);
+const htmlElement = renderer.renderWithStyles(parsedData);
+
+// Apply highlighting using highlight.js
+NotedownHighlighter.highlight(htmlElement, hljs);
+```
+
+The highlighter supports:
+
+- Automatic language detection
+- Custom language specification: `javascript, `python, etc.
+- Fallback to basic highlighting when highlight.js is not available
+- Language display in code blocks
+- Light and dark theme compatibility
 
 ---
 

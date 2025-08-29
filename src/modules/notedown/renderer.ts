@@ -56,6 +56,8 @@ export class NotedownRenderer {
         return this.buildImage(item);
       case "text":
         return this.buildTextContent(item);
+      case "table":
+        return this.buildTable(item);
       case "newline":
         return this.buildNewline();
       default:
@@ -119,12 +121,18 @@ export class NotedownRenderer {
 
     const code = this.doc.createElement("code");
     if (item.lang) {
-      code.className = `language-${item.lang}`;
+      code.className = `language-${item.lang} hljs`;
       pre.setAttribute("data-lang", item.lang);
+    } else {
+      // Even without language, apply hljs class for consistent styling
+      code.className = "hljs";
     }
 
     code.textContent = item.content || "";
     pre.appendChild(code);
+
+    // Mark the code element for highlighting later
+    pre.setAttribute("data-highlight", "true");
 
     return pre;
   }
@@ -330,10 +338,68 @@ export class NotedownRenderer {
     return color;
   }
 
+  private buildTable(item: any): HTMLElement {
+    const table = this.doc.createElement("table");
+    table.className = "notedown-table";
+
+    // Create table structure
+    const thead = this.doc.createElement("thead");
+    const tbody = this.doc.createElement("tbody");
+
+    item.rows.forEach((row: any, rowIndex: number) => {
+      const tr = this.doc.createElement("tr");
+
+      row.cells.forEach((cell: any) => {
+        // Create appropriate cell element (th for header, td for data)
+        const cellElement = this.doc.createElement(row.isHeader ? "th" : "td");
+
+        // Set alignment
+        if (cell.align) {
+          cellElement.style.textAlign = cell.align;
+        }
+
+        // Add cell content
+        if (cell.content && Array.isArray(cell.content)) {
+          for (const contentItem of cell.content) {
+            const element = this.buildInlineContent(contentItem);
+            if (element) {
+              cellElement.appendChild(element);
+            }
+          }
+        }
+
+        tr.appendChild(cellElement);
+      });
+
+      if (row.isHeader) {
+        thead.appendChild(tr);
+      } else {
+        tbody.appendChild(tr);
+      }
+    });
+
+    if (thead.childNodes.length > 0) {
+      table.appendChild(thead);
+    }
+
+    if (tbody.childNodes.length > 0) {
+      table.appendChild(tbody);
+    }
+
+    return table;
+  }
+
   renderWithStyles(parsedData: NotedownDocument): HTMLElement {
     const container = this.render(parsedData);
     this.addDefaultStyles();
+    this.applyCodeHighlighting(container);
     return container;
+  }
+
+  private applyCodeHighlighting(container: HTMLElement): void {
+    // This method will be used by external code to apply highlighting library
+    // Mark the container as needing highlighting
+    container.setAttribute("data-needs-highlighting", "true");
   }
 
   private addDefaultStyles(): void {
@@ -381,6 +447,82 @@ export class NotedownRenderer {
         font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', monospace;
         font-size: 0.9em;
         margin: 1em 0;
+        position: relative;
+      }
+      
+      /* Default styling for code when highlight.js is not available */
+      .notedown-code-block code.hljs {
+        display: block;
+        padding: 0;
+        background: transparent;
+      }
+      
+      /* Language marker */
+      .notedown-code-block::after {
+        content: attr(data-lang);
+        position: absolute;
+        top: 0;
+        right: 0;
+        padding: 4px 8px;
+        font-size: 0.7em;
+        color: #666;
+        background: #e6e9ed;
+        border-bottom-left-radius: 4px;
+        border-top-right-radius: 5px;
+        font-family: sans-serif;
+        opacity: 0.8;
+      }
+      
+      /* Base highlight.js theme - light version */
+      .hljs {
+        color: #24292e;
+      }
+      .hljs-doctag,
+      .hljs-keyword,
+      .hljs-meta .hljs-keyword,
+      .hljs-template-tag,
+      .hljs-template-variable,
+      .hljs-type,
+      .hljs-variable.language_ {
+        color: #d73a49;
+      }
+      .hljs-title,
+      .hljs-title.class_,
+      .hljs-title.class_.inherited__,
+      .hljs-title.function_ {
+        color: #6f42c1;
+      }
+      .hljs-attr,
+      .hljs-attribute,
+      .hljs-literal,
+      .hljs-meta,
+      .hljs-number,
+      .hljs-operator,
+      .hljs-variable,
+      .hljs-selector-attr,
+      .hljs-selector-class,
+      .hljs-selector-id {
+        color: #005cc5;
+      }
+      .hljs-regexp,
+      .hljs-string,
+      .hljs-meta .hljs-string {
+        color: #032f62;
+      }
+      .hljs-built_in,
+      .hljs-symbol {
+        color: #e36209;
+      }
+      .hljs-comment,
+      .hljs-code,
+      .hljs-formula {
+        color: #6a737d;
+      }
+      .hljs-name,
+      .hljs-quote,
+      .hljs-selector-tag,
+      .hljs-selector-pseudo {
+        color: #22863a;
       }
       .notedown-inline-code {
         background: #f6f8fa;
@@ -460,6 +602,30 @@ export class NotedownRenderer {
         border-radius: 2px;
         font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', monospace;
         font-size: 0.9em;
+      }
+      .notedown-table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 16px 0;
+        font-size: 0.95em;
+      }
+      .notedown-table th,
+      .notedown-table td {
+        border: 1px solid #ddd;
+        padding: 8px 12px;
+      }
+      .notedown-table thead {
+        background-color: #f5f5f5;
+      }
+      .notedown-table th {
+        text-align: left;
+        font-weight: 600;
+      }
+      .notedown-table tr:nth-child(even) {
+        background-color: #f9f9f9;
+      }
+      .notedown-table tr:hover {
+        background-color: #f1f1f1;
       }
     `;
 

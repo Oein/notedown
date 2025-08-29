@@ -61,6 +61,21 @@ This uses a meta variable: @{title} by @{author}
   </div>
 `;
 
+// Load highlight.js if needed (can be commented out to see basic styling)
+let hljs: any = null;
+try {
+  // This is a placeholder for how you would import highlight.js in your project
+  // In a real app, you would import it via npm or CDN
+  // import hljs from 'highlight.js';
+  // or
+  // const hljs = window.hljs; // If loaded via CDN
+
+  // For this demo, we'll leave it as null to show the built-in styling
+  hljs = null;
+} catch (e) {
+  console.log("Highlight.js not available, using basic highlighting");
+}
+
 // Define the render function
 function renderNotedown() {
   const input =
@@ -81,6 +96,16 @@ function renderNotedown() {
 
     // Build HTML with styles
     const htmlElement = renderer.renderWithStyles(parsedData);
+
+    // Apply syntax highlighting to the rendered HTML
+    // You can import the NotedownHighlighter class to do this
+    import("./modules/notedown/highlighter")
+      .then(({ NotedownHighlighter }) => {
+        NotedownHighlighter.highlight(htmlElement, hljs);
+      })
+      .catch((err) => {
+        console.error("Error loading highlighter:", err);
+      });
 
     // Add to output container
     outputContainer.appendChild(htmlElement);
