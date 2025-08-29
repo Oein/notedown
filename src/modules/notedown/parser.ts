@@ -31,21 +31,77 @@ export function parseNotedown(ndText: string): NotedownDocument {
   // Helper to replace meta references (handle escaping)
   function replaceMeta(text: string): any[] {
     const parts: any[] = [];
-    // Handle escaped meta first
-    text = text.replace(/\\@\{(\w+)\}/g, "@{$1}");
 
-    const metaRegex = /@\{(\w+)\}/g;
-    let lastIndex = 0;
-    let match;
+    // First, we'll use a two-pass approach
+    // First pass: find all meta references (both escaped and non-escaped)
+    const allMatches: {
+      start: number;
+      end: number;
+      content: string;
+      escaped: boolean;
+    }[] = [];
 
-    while ((match = metaRegex.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push({ text: text.slice(lastIndex, match.index) });
-      }
-      parts.push({ meta: match[1] });
-      lastIndex = match.index + match[0].length;
+    // Find escaped meta references
+    const escapedRegex = /\\@\{(\w+)\}/g;
+    let escapedMatch;
+    while ((escapedMatch = escapedRegex.exec(text)) !== null) {
+      allMatches.push({
+        start: escapedMatch.index,
+        end: escapedMatch.index + escapedMatch[0].length,
+        content: escapedMatch[1],
+        escaped: true,
+      });
     }
 
+    // Find regular meta references (that aren't already escaped)
+    const metaRegex = /@\{(\w+)\}/g;
+    let metaMatch: RegExpExecArray | null;
+    while ((metaMatch = metaRegex.exec(text)) !== null) {
+      // Check if this match overlaps with any escaped match
+      const isOverlap = allMatches.some(
+        (m) =>
+          (metaMatch !== null &&
+            metaMatch.index >= m.start &&
+            metaMatch.index < m.end) ||
+          (metaMatch !== null &&
+            metaMatch.index + metaMatch[0].length > m.start &&
+            metaMatch.index + metaMatch[0].length <= m.end)
+      );
+
+      if (!isOverlap) {
+        allMatches.push({
+          start: metaMatch.index,
+          end: metaMatch.index + metaMatch[0].length,
+          content: metaMatch[1],
+          escaped: false,
+        });
+      }
+    }
+
+    // Sort matches by start position
+    allMatches.sort((a, b) => a.start - b.start);
+
+    // Second pass: build the parts array based on the matches
+    let lastIndex = 0;
+    for (const match of allMatches) {
+      // Add text before this match
+      if (match.start > lastIndex) {
+        parts.push({ text: text.slice(lastIndex, match.start) });
+      }
+
+      // Add the match itself
+      if (match.escaped) {
+        // For escaped matches, add as regular text without the backslash
+        parts.push({ text: `@{${match.content}}` });
+      } else {
+        // For regular meta references, add as meta node
+        parts.push({ meta: match.content });
+      }
+
+      lastIndex = match.end;
+    }
+
+    // Add any remaining text
     if (lastIndex < text.length) {
       parts.push({ text: text.slice(lastIndex) });
     }
@@ -66,6 +122,8 @@ export function parseNotedown(ndText: string): NotedownDocument {
       { re: /~~(.+?)~~/, type: "crossline" },
       // Code (support escaped backticks)
       { re: /`((?:[^`\\]|\\.)*?)`/, type: "code" },
+      // LaTeX formula
+      { re: /\$((?:[^$\\]|\\.)*?)\$/, type: "latex" },
       // Escaped link (handle before regular link)
       { re: /\\\[([^\]]+)\]\(([^)]+)\)/, type: "escapedLink" },
       // Escaped color patterns (handle these first to avoid parsing them as colors)
@@ -137,6 +195,13 @@ export function parseNotedown(ndText: string): NotedownDocument {
         } else if (earliestPattern.type === "code") {
           const codeText = (earliestMatch[1] || "").replace(/\\`/g, "`");
           result.push({ format: "code", content: [{ text: codeText }] });
+        } else if (earliestPattern.type === "latex") {
+          const formula = (earliestMatch[1] || "").replace(/\\\$/g, "$");
+          result.push({
+            format: "latex",
+            formula,
+            content: [{ text: formula }],
+          });
         } else if (earliestPattern.type === "escapedLink") {
           // \[text](url) -> [text](url) (render as plain text)
           result.push({ text: `[${earliestMatch[1]}](${earliestMatch[2]})` });

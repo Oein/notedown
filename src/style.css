@@ -189,6 +189,13 @@ body {
   font-family: "Courier New", monospace;
 }
 
+.notedown-latex {
+  font-family: serif;
+  display: inline-block;
+  margin: 0 2px;
+  vertical-align: middle;
+}
+
 h1,
 h2,
 h3,

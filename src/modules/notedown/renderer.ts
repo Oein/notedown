@@ -270,6 +270,14 @@ export class NotedownRenderer {
         element = this.doc.createElement("code");
         element.className = "notedown-inline-code";
         break;
+      case "latex":
+        element = this.doc.createElement("span");
+        element.className = "notedown-latex";
+        // Simply include the formula with $ signs for MathJax to process
+        element.textContent = `$${item.formula || ""}$`;
+        // Set content to null to prevent the content loop from running
+        item.content = null;
+        break;
       case "color":
         element = this.doc.createElement("span");
         element.className = "notedown-color";

@@ -2,6 +2,8 @@ import { describe, test, expect, beforeEach } from "bun:test";
 import { parseNotedown } from "../src/modules/notedown/parser";
 import { NotedownRenderer } from "../src/modules/notedown/renderer";
 import { JSDOM } from "jsdom";
+import * as fs from "fs";
+import * as path from "path";
 
 describe("Sample Files Comprehensive Tests", () => {
   let dom: JSDOM;
@@ -12,6 +14,56 @@ describe("Sample Files Comprehensive Tests", () => {
     dom = new JSDOM("<!DOCTYPE html><html><head></head><body></body></html>");
     document = dom.window.document as any;
     renderer = new NotedownRenderer(document);
+  });
+
+  describe("LaTeX Sample Tests", () => {
+    test("should parse and render LaTeX formulas", () => {
+      const latexNdPath = path.join(__dirname, "../samples/latex.nd");
+      const latexContent = fs.readFileSync(latexNdPath, "utf8");
+
+      const result = parseNotedown(latexContent);
+
+      // Verify meta information
+      expect(result.meta?.title).toBe("LaTeX Sample Document");
+      expect(result.meta?.author).toBe("Notedown User");
+
+      // Verify that there are LaTeX nodes in the document
+      let foundLatex = false;
+
+      // Helper function to recursively find LaTeX nodes
+      function findLatexNodes(item: any): boolean {
+        if (item && item.format === "latex") {
+          foundLatex = true;
+          return true;
+        }
+
+        if (item && item.content && Array.isArray(item.content)) {
+          for (const child of item.content) {
+            if (findLatexNodes(child)) {
+              return true;
+            }
+          }
+        }
+
+        return false;
+      }
+
+      // Check all content items
+      for (const item of result.content) {
+        findLatexNodes(item);
+        if (foundLatex) break;
+      }
+
+      expect(foundLatex).toBe(true);
+
+      // Verify rendering
+      const htmlContainer = renderer.renderWithStyles(result);
+      const html = htmlContainer.innerHTML;
+
+      expect(html).toContain('class="notedown-latex"');
+      // We no longer use the data-formula attribute
+      expect(html).toContain("$E = mc^2$");
+    });
   });
 
   describe("Body Sample Tests", () => {
@@ -254,17 +306,31 @@ Code with \`\`\` syntax mark
       const result = parseNotedown(metaContent);
       const jsonStr = JSON.stringify(result);
 
-      // Should contain literal text for escaped meta references - this might be handled differently
-      // Let's just verify that the content is parsed correctly
-      expect(result.meta.title).toBe("메타 리딩 테스트");
-      expect(jsonStr).toContain("본문, 메타 문법을 그대로 내보내기");
+      // Should contain literal text for escaped meta references
+      expect(jsonStr).toContain("@{title}");
+      expect(jsonStr).not.toContain("\\@{title}"); // The backslash should be removed
+    });
+
+    test("should properly handle raw meta syntax with backslash", () => {
+      const rawMetaContent = `\\meta title=Raw Test\n\n# Title with \\@{title}`;
+      const result = parseNotedown(rawMetaContent);
+      const jsonStr = JSON.stringify(result);
+
+      // Check if meta is defined
+      expect(result.meta?.title).toBe("Raw Test");
+
+      // Raw meta reference should be preserved as text
+      expect(jsonStr).toContain("@{title}");
+
+      // Should not replace the raw meta reference with its value
+      expect(jsonStr).not.toContain("Title with Raw Test");
     });
 
     test("should ignore meta definitions in middle of content", () => {
       const result = parseNotedown(metaContent);
 
       // Meta defined in middle should not be in meta object
-      expect(result.meta.nonmeta).toBeUndefined();
+      expect(result.meta?.nonmeta).toBeUndefined();
     });
 
     test("should render meta references to HTML", () => {
@@ -417,9 +483,20 @@ asdsd
         (item) => item.type === "collapse"
       );
 
-      expect(collapseBlocks[0].text[0].text).toBe("접을 수 있는 제목");
-      expect(collapseBlocks[1].text[0].text).toBe("접을 수 있는 2제목");
-      expect(collapseBlocks[2].text[0].text).toBe("접을 수 있는 3제목");
+      // Check titles by accessing collapse titles (assuming they are text nodes)
+      const title0 = collapseBlocks[0].text.find((t) => "text" in t);
+      const title1 = collapseBlocks[1].text.find((t) => "text" in t);
+      const title2 = collapseBlocks[2].text.find((t) => "text" in t);
+
+      expect(title0 && "text" in title0 ? title0.text : null).toBe(
+        "접을 수 있는 제목"
+      );
+      expect(title1 && "text" in title1 ? title1.text : null).toBe(
+        "접을 수 있는 2제목"
+      );
+      expect(title2 && "text" in title2 ? title2.text : null).toBe(
+        "접을 수 있는 3제목"
+      );
     });
 
     test("should handle escape sequences in collapse", () => {
@@ -497,8 +574,8 @@ Simple collapse content.
       const result = parseNotedown(mixedContent);
 
       // Test meta
-      expect(result.meta.title).toBe("Complete Test");
-      expect(result.meta.author).toBe("Test Suite");
+      expect(result.meta?.title).toBe("Complete Test");
+      expect(result.meta?.author).toBe("Test Suite");
 
       // Test content types - adjust based on actual parser behavior
       const contentTypes = result.content.map((item) => item.type);

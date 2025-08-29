@@ -2,6 +2,28 @@ import "./style.css";
 import { parseNotedown, NotedownRenderer } from "./modules/notedown";
 import type { NotedownContentItem } from "./modules/notedown";
 
+// Add MathJax script for LaTeX support
+function loadMathJax() {
+  const script = document.createElement("script");
+  script.src = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js";
+  script.async = true;
+  document.head.appendChild(script);
+
+  // Configure MathJax
+  (window as any).MathJax = {
+    tex: {
+      inlineMath: [["$", "$"]],
+      displayMath: [["$$", "$$"]],
+    },
+    options: {
+      enableMenu: false,
+    },
+  };
+}
+
+// Load MathJax
+loadMathJax();
+
 // Set up the HTML structure
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   <div class="notedown-demo">
@@ -109,6 +131,13 @@ function renderNotedown() {
 
     // Add to output container
     outputContainer.appendChild(htmlElement);
+
+    // Typeset MathJax if available
+    if ((window as any).MathJax && (window as any).MathJax.typeset) {
+      setTimeout(() => {
+        (window as any).MathJax.typeset();
+      }, 100);
+    }
   } catch (error) {
     console.error("Error rendering notedown:", error);
     outputContainer.innerHTML = `<div class="error">

@@ -18,13 +18,22 @@ export interface NotedownMetaRefNode {
 }
 
 export interface NotedownFormattedNode {
-  format: "bold" | "italic" | "underline" | "crossline" | "code" | "color";
+  format:
+    | "bold"
+    | "italic"
+    | "underline"
+    | "crossline"
+    | "code"
+    | "color"
+    | "latex";
   content: NotedownInlineContent[];
   // Color-specific properties
   foreground?: string;
   background?: string;
   // Code-specific properties
   text?: string;
+  // LaTeX-specific properties
+  formula?: string;
 }
 
 export type NotedownInlineContent =
