@@ -1,4 +1,4 @@
-import { getHighlightJS, HLJS_CDN_VERSION } from "./hljs-loader";
+import { getHighlightJS } from "./hljs-loader";
 
 /**
  * HighlighterLoader handles dynamic loading of highlight.js language definitions

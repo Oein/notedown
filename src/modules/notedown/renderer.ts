@@ -346,7 +346,7 @@ export class NotedownRenderer {
     const thead = this.doc.createElement("thead");
     const tbody = this.doc.createElement("tbody");
 
-    item.rows.forEach((row: any, rowIndex: number) => {
+    item.rows.forEach((row: any) => {
       const tr = this.doc.createElement("tr");
 
       row.cells.forEach((cell: any) => {

@@ -3,7 +3,6 @@
  * This provides syntax highlighting for code blocks using highlight.js
  */
 import { highlighterLoader } from "./highlighter-loader";
-import { getHighlightJS } from "./hljs-loader";
 
 // Notedown highlighter with dynamic language loading
 export class NotedownHighlighter {
