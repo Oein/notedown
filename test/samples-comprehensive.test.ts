@@ -86,7 +86,7 @@ describe("Sample Files Comprehensive Tests", () => {
       // Should contain multiple paragraphs
       const paragraphs = result.content.filter(
         (item) => item.type === "paragraph"
-      );
+      ) as any[];
       expect(paragraphs.length).toBeGreaterThan(2);
 
       // First paragraph should contain two text elements (two lines)
@@ -103,7 +103,7 @@ describe("Sample Files Comprehensive Tests", () => {
       const result = parseNotedown(bodyContent);
       const paragraphs = result.content.filter(
         (item) => item.type === "paragraph"
-      );
+      ) as any[];
 
       // Should treat multiple line breaks as single paragraph break
       expect(paragraphs[1].content[0].content[0].text).toBe(
@@ -246,8 +246,8 @@ Code with \`\`\` syntax mark
 
       const tsBlock = codeBlocks.find((block) => block.lang === "ts");
       expect(tsBlock).toBeTruthy();
-      expect(tsBlock.content).toContain("let a: number = 123");
-      expect(tsBlock.content).toContain('console.log("Hello World")');
+      expect(tsBlock!.content).toContain("let a: number = 123");
+      expect(tsBlock!.content).toContain('console.log("Hello World")');
     });
 
     test("should handle escaped code syntax", () => {
@@ -290,8 +290,8 @@ Code with \`\`\` syntax mark
       const result = parseNotedown(metaContent);
 
       expect(result.meta).toBeTruthy();
-      expect(result.meta.title).toBe("메타 리딩 테스트");
-      expect(result.meta.meta2).toBe("메타 여러개 불러오기");
+      expect(result.meta!.title).toBe("메타 리딩 테스트");
+      expect(result.meta!.meta2).toBe("메타 여러개 불러오기");
     });
 
     test("should handle meta references in content", () => {
